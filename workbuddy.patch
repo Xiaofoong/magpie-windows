@@ -1963,20 +1963,6 @@ index 15129ffa91037fdee614c4e8d2f91113d390e68c..a332a3e73d0c7c2515b70a0912d778db
  }
  
  // NotesBetween asks the site for the notes of every release after after
-diff --git a/internal/update/update.go b/internal/update/update.go
-index 288c036ff960546e435aeb16ff3953cdffcfa0e7..6c78c6963e49ec769ede67ccb2d01c9ebe3f89d2 100644
---- a/internal/update/update.go
-+++ b/internal/update/update.go
-@@ -141,6 +141,9 @@ func LatestEvery(ctx context.Context, lang string) (*Release, error) {
- }
- 
- func latestAt(ctx context.Context, feed, lang string) (*Release, error) {
-+	if WorkBuddyReleaseChannel() {
-+		return workBuddyLatest(ctx, lang)
-+	}
- 	if githubOnly() {
- 		return githubLatest(ctx, lang)
- 	}
 diff --git a/internal/update/workbuddy.go b/internal/update/workbuddy.go
 new file mode 100644
 index 0000000000000000000000000000000000000000..1c232694c0b7fcc123056f862c83c962df872200
@@ -2077,10 +2063,10 @@ index 0000000000000000000000000000000000000000..1c232694c0b7fcc123056f862c83c962
 +}
 diff --git a/internal/update/workbuddy_test.go b/internal/update/workbuddy_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..c7181321cec07f3ee6c601dfc0a28cd55444175a
+index 0000000000000000000000000000000000000000..f7a6e491dd84dc24548bdcaab9b06cb46e6f9ba7
 --- /dev/null
 +++ b/internal/update/workbuddy_test.go
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,85 @@
 +package update
 +
 +import (
@@ -2132,6 +2118,16 @@ index 0000000000000000000000000000000000000000..c7181321cec07f3ee6c601dfc0a28cd5
 +	t.Setenv("MAGPIE_UPDATE_FEED", "http://127.0.0.1:1/official-feed")
 +	quickRetries(t)
 +	ctx := context.Background()
++	for _, latest := range []func(context.Context) (*Release, error){
++		LatestStable,
++		func(ctx context.Context) (*Release, error) { return LatestEvery(ctx, "zh") },
++		func(ctx context.Context) (*Release, error) { return LatestIn(ctx, "en") },
++	} {
++		rel, err := latest(ctx)
++		if err != nil || rel.Version != strings.TrimPrefix(tag, "v") {
++			t.Fatalf("update entrypoint left the Windows release channel: %v, %v", rel, err)
++		}
++	}
 +	rel, err := Latest(ctx)
 +	if err != nil || !Newer(rel.Version, "0.1.3908-workbuddy.2") {
 +		t.Fatal("did not get a newer custom release", err)

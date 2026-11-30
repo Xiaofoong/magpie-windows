@@ -14,7 +14,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BASE = "v0.1.3908"
-REVISION = 12
+REVISION = 13
 UPSTREAM = "yetone/magpie-releases"
 SOURCE = "https://github.com/yetone/magpie.git"
 MAX_FALLBACKS = 4
@@ -148,6 +148,23 @@ def fallback_cores(core, current):
             and (*fields, REVISION) > current][:MAX_FALLBACKS]
 
 
+def install_update_channel(source):
+    # Upstream added channel to latestAt; keep the edition guard independent
+    # of adjacent arguments and comments while refusing an unknown interface.
+    path = Path(source) / "internal/update/update.go"
+    text = path.read_text()
+    entry = re.compile(
+        r"^func latestAt\(ctx context\.Context, feed, lang(?:, channel)? string\) "
+        r"\(\*Release, error\) \{\n", re.MULTILINE)
+    matches = list(entry.finditer(text))
+    if len(matches) != 1 or "WorkBuddyReleaseChannel()" in text:
+        raise ValueError("Cannot safely install the Windows release channel")
+    offset = matches[0].end()
+    guard = "\tif WorkBuddyReleaseChannel() {\n\t\treturn workBuddyLatest(ctx, lang)\n\t}\n"
+    path.write_text(text[:offset] + guard + text[offset:])
+    subprocess.run(["git", "-C", source, "add", "internal/update/update.go"], check=True)
+
+
 def apply_overlay(source, core, patch):
     git = ["git", "-C", source]
     retry([*git, "fetch", "--no-tags", "--depth", "1", "origin", f"refs/tags/{core}"], timeout=120)
@@ -161,6 +178,7 @@ def apply_overlay(source, core, patch):
             result.check_returncode()
         subprocess.run([*git, "reset", "--hard", "HEAD"], check=True)
         return conflicts.rstrip("\0").split("\0")
+    install_update_channel(source)
     subprocess.run([*git, "diff", "--cached", "--check"], check=True)
     return []
 

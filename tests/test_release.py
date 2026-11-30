@@ -58,6 +58,10 @@ class ReleaseSelectionTest(unittest.TestCase):
         run("config", "user.email", "ci@example.invalid")
         app = origin / "app.js"
         app.write_text("baseline\n")
+        updater = origin / "internal/update/update.go"
+        updater.parent.mkdir(parents=True)
+        updater.write_text("package update\nfunc latestAt(ctx context.Context, feed, lang string) (*Release, error) {\n\treturn nil, nil\n}\n")
+        run("add", "internal/update/update.go")
         run("add", "app.js")
         run("commit", "--quiet", "-m", "baseline")
         run("tag", release.BASE)
@@ -105,6 +109,37 @@ class ReleaseSelectionTest(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             release.prepare(source, "v0.1.4250", "")
         self.assertFalse(self.out.exists())
+
+
+class UpdateChannelCompatibilityTest(unittest.TestCase):
+    def test_old_and_channel_aware_entrypoints_keep_the_edition_guard(self):
+        for arguments in ("feed, lang string", "feed, lang, channel string"):
+            with self.subTest(arguments=arguments), tempfile.TemporaryDirectory() as temp:
+                source = Path(temp)
+                subprocess.run(["git", "init", "--quiet", source], check=True)
+                path = source / "internal/update/update.go"
+                path.parent.mkdir(parents=True)
+                entry = f"func latestAt(ctx context.Context, {arguments}) (*Release, error) {{\n"
+                body = "\tif githubOnly() {\n\t\treturn nil, nil\n\t}\n}\n"
+                path.write_text("package update\n" + entry + body)
+                release.install_update_channel(source)
+                patched = path.read_text()
+                self.assertIn(entry, patched)
+                self.assertTrue(patched.endswith(body))
+                self.assertLess(patched.index("workBuddyLatest(ctx, lang)"), patched.index("githubOnly()"))
+                with self.assertRaises(ValueError):
+                    release.install_update_channel(source)
+
+    def test_unknown_entrypoint_is_not_rewritten(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)
+            path = source / "internal/update/update.go"
+            path.parent.mkdir(parents=True)
+            original = "func latestAt(ctx context.Context, request Request) (*Release, error) {\n}\n"
+            path.write_text(original)
+            with self.assertRaises(ValueError):
+                release.install_update_channel(source)
+            self.assertEqual(path.read_text(), original)
 
 
 class InstallerPackageTest(unittest.TestCase):
