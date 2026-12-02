@@ -62,6 +62,10 @@ class ReleaseSelectionTest(unittest.TestCase):
         updater.parent.mkdir(parents=True)
         updater.write_text("package update\nfunc latestAt(ctx context.Context, feed, lang string) (*Release, error) {\n\treturn nil, nil\n}\n")
         run("add", "internal/update/update.go")
+        notes = origin / "internal/gui/assets/whatsnew.js"
+        notes.parent.mkdir(parents=True)
+        notes.write_text('\n'.join('const label' + str(i) + ' = "v" + r.version;' for i in range(9)) + '\n')
+        run("add", "internal/gui/assets/whatsnew.js")
         run("add", "app.js")
         run("commit", "--quiet", "-m", "baseline")
         run("tag", release.BASE)
@@ -93,7 +97,8 @@ class ReleaseSelectionTest(unittest.TestCase):
         source = self.set_up_source()
         current = f"v0.1.4250-workbuddy.{release.REVISION}"
         with patch.object(release, "gh_api", return_value=[stable("v0.1.4250")]):
-            release.prepare(source, "v0.1.4251", current)
+            with self.assertRaisesRegex(ValueError, "No compatible Windows core"):
+                release.prepare(source, "v0.1.4251", current)
         self.assertEqual(self.job_outputs(), {"ready": "false", "publish": "false"})
         self.assertIn(current, self.summary.read_text())
 

@@ -14,7 +14,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BASE = "v0.1.3908"
-REVISION = 13
+REVISION = 14
 UPSTREAM = "yetone/magpie-releases"
 SOURCE = "https://github.com/yetone/magpie.git"
 MAX_FALLBACKS = 4
@@ -148,6 +148,30 @@ def fallback_cores(core, current):
             and (*fields, REVISION) > current][:MAX_FALLBACKS]
 
 
+def install_release_note_labels(source):
+    # Change only version expressions, independent of the surrounding renderer.
+    path = Path(source) / "internal/gui/assets/whatsnew.js"
+    text = path.read_text()
+    if "function noteVersion(" in text:
+        raise ValueError("Release note labels were already installed")
+    expressions = (
+        "(releases[0]?.version || more.current)", "wait.at(-1).version",
+        "r.version", "more.current", "vs.at(-1)", "vs[0]", "it.v",
+        "(w?.latest || u.latest)", "u.current",
+    )
+    changed = 0
+    for expression in expressions:
+        old = '\"v\" + ' + expression
+        changed += text.count(old)
+        text = text.replace(old, "noteVersion(" + expression + ")")
+    text = text.replace('\" – v\" + wait[0].version', '\" – \" + noteVersion(wait[0].version)')
+    if changed < 9:
+        raise ValueError("Cannot safely format the Windows release note versions")
+    helper = 'function noteVersion(v) {\n  return "v" + (updateVersionText(v) || "").replace(/^v/, "");\n}\n\n'
+    path.write_text(helper + text)
+    subprocess.run(["git", "-C", source, "add", "internal/gui/assets/whatsnew.js"], check=True)
+
+
 def install_update_channel(source):
     # Upstream added channel to latestAt; keep the edition guard independent
     # of adjacent arguments and comments while refusing an unknown interface.
@@ -179,6 +203,7 @@ def apply_overlay(source, core, patch):
         subprocess.run([*git, "reset", "--hard", "HEAD"], check=True)
         return conflicts.rstrip("\0").split("\0")
     install_update_channel(source)
+    install_release_note_labels(source)
     subprocess.run([*git, "diff", "--cached", "--check"], check=True)
     return []
 
@@ -213,6 +238,7 @@ def prepare(source, core, published):
             return
     summarize(f"No compatible newer Windows update. Kept `{published or 'no published release'}` available.")
     outputs(ready="false", publish="false")
+    raise ValueError("No compatible Windows core; the previous release was kept. See the patch conflict summary.")
 
 
 def file_hash(path):

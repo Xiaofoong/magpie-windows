@@ -35,3 +35,34 @@ test("Migration notice explains existing sign-ins in English and Chinese", () =>
   assert.match(context.t(notice), /已有登录记录/);
   assert.match(context.t("Nothing serves them until they move: {error}", { error: "fixture error" }), /fixture error/);
 });
+
+test("release notes keep upstream grouping and show clean Windows versions", async () => {
+  const context = translations(true);
+  const make = (tag, cls, text = "") => ({ tag, cls, text, children: [],
+    append(...children) { this.children.push(...children); },
+    focus() {} });
+  const version = "0.1.5417-workbuddy.14";
+  const release = Object.freeze({ version, notes: "fixture notes" });
+  const update = Object.freeze({ latest: version, current: "0.1.5309-workbuddy.13" });
+  let dialog, grouped = 0;
+  Object.assign(context, {
+    el: make, setTimeout: () => 0, NO_SCROLL: {},
+    $: () => ({ hidden: true, classList: { add() {} } }),
+    api: async () => ({ releases: [release], latest: version }),
+    updatePath: x => x, openModal: e => { dialog = e; },
+    cancelAsk() {}, closeConfirmAsk() {},
+  });
+  new vm.Script(fs.readFileSync(path.join(assets, "whatsnew.js"), "utf8")).runInContext(context);
+  Object.assign(context, {
+    wnTies: async () => "fixture relevance", noteBlocks: x => make("notes", "", x),
+    wnFocus: (box, tie) => { assert.equal(tie, "fixture relevance"); grouped++; return box; },
+  });
+  await context.window.wnConfirm(update, () => {});
+  const texts = e => typeof e === "string" ? e : [e.text, ...e.children.map(texts)].join(" ");
+  assert.match(texts(dialog), /v0\.1\.5417/);
+  assert.match(texts(dialog), /v0\.1\.5309/);
+  assert.doesNotMatch(texts(dialog), /workbuddy/i);
+  assert.equal(grouped, 1);
+  assert.equal(release.version, version);
+  assert.equal(update.latest, version);
+});
