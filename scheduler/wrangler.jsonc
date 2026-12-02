@@ -1,0 +1,9 @@
+{
+  "name": "magpie-windows-stable-check",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": false,
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true },
+  "keep_vars": true
+}

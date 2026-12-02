@@ -1,6 +1,12 @@
 name: Follow official Magpie and publish Windows WorkBuddy
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('External stable check {0}', inputs.external_core) || github.workflow }}
 on:
   workflow_dispatch:
+    inputs:
+      external_core:
+        description: Official version observed by the independent scheduler
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -11,6 +17,7 @@ on:
       - 'tests/renewable-import-ui.test.cjs'
       - 'tests/test_release.py'
       - 'installer/**'
+      - 'scheduler/**'
   schedule:
     - cron: '2-57/5 * * * *'
 
@@ -35,6 +42,9 @@ jobs:
       - name: Test release selection and patch conflicts
         if: github.event_name == 'push'
         run: python3 -m unittest discover -s tests -p test_release.py
+      - name: Test independent stable scheduler
+        if: github.event_name == 'push'
+        run: node --test scheduler/worker.test.mjs
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
