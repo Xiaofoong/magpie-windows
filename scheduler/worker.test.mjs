@@ -9,8 +9,8 @@ function fixture({ official = "v0.1.5418", desktop = "v0.1.5417-workbuddy.14", r
   const request = async (url, init) => {
     const path = new URL(url).pathname;
     calls.push({ path, ...init });
-    if (path.includes("yetone/")) assert.equal(init.headers.Authorization, undefined);
-    else assert.equal(init.headers.Authorization, "Bearer unit-test-token");
+    assert.equal(init.headers.Authorization, "Bearer unit-test-token");
+    assert.equal(init.redirect, "manual");
     if (failure && path.includes(failure)) return new Response("fixture failure", { status: 403 });
     let data;
     if (path.includes("yetone/")) data = { tag_name: official, draft, prerelease: false };
@@ -70,4 +70,15 @@ test("a missing token makes no requests", async () => {
 });
 test("the public HTTP surface cannot start builds", async () => {
   assert.equal((await worker.fetch(new Request("https://example.invalid/check", { method: "POST" }))).status, 405);
+});
+
+test("GitHub redirects fail closed before any further request or dispatch", async () => {
+  let count = 0;
+  const request = async (_url, init) => {
+    count++;
+    assert.equal(init.redirect, "manual");
+    return new Response(null, { status: 302, headers: { Location: "https://example.invalid" } });
+  };
+  await assert.rejects(checkStable(env, { request }), /HTTP 302/);
+  assert.equal(count, 1);
 });

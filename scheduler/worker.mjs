@@ -22,14 +22,14 @@ function published(release) {
 
 export async function checkStable(env, { request = fetch, now = Date.now() } = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN secret is not configured");
-  async function api(path, { method = "GET", body, publicRead = false } = {}) {
+  async function api(path, { method = "GET", body } = {}) {
     const response = await request(API + path, {
       method,
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "magpie-windows-stable-check",
         "X-GitHub-Api-Version": "2026-03-10",
-        ...(publicRead ? {} : { Authorization: "Bearer " + env.GITHUB_TOKEN }),
+        Authorization: "Bearer " + env.GITHUB_TOKEN,
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -41,7 +41,7 @@ export async function checkStable(env, { request = fetch, now = Date.now() } = {
     if (!response.ok) throw new Error(`GitHub ${method} ${path}: HTTP ${response.status}`);
     return response.status === 204 ? null : response.json();
   }
-  const official = published(await api("/repos/yetone/magpie-releases/releases/latest", { publicRead: true }));
+  const official = published(await api("/repos/yetone/magpie-releases/releases/latest"));
   const desktop = published(await api(`/repos/${REPO}/releases/latest`));
   const target = version(official.tag_name, stable);
   const current = version(desktop.tag_name, edition);
