@@ -33,7 +33,8 @@ export async function checkStable(env, { request = fetch, now = Date.now() } = {
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
-      redirect: "error",
+      // Return redirects without following them; reject all non-2xx responses below.
+      redirect: "manual",
       signal: AbortSignal.timeout(20000),
     });
     // Never log response bodies, credentials, or request headers.
