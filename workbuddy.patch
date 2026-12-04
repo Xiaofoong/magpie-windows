@@ -53,21 +53,17 @@ index 67a9a687cc29d6bea8994ede5489d7e06d8cc6c5..1bb0082c1cccab9ebeedbf3e5447ffb9
  	"POST /api/agent-models/{id}":                A,  // agent_models.go
  	"GET /api/agents/cli":                        A,  // api.go
 diff --git a/internal/gui/api.go b/internal/gui/api.go
-index 627e0a83ed4a18c05e2373df2518ed1e18dba93f..c45b9f5e7510965e6ae584bd8482c1e573bad1f0 100644
+index 627e0a83ed4a18c05e2373df2518ed1e18dba93f..951bfc2647d79b748c1286013ce03acdd3ba2364 100644
 --- a/internal/gui/api.go
 +++ b/internal/gui/api.go
-@@ -1143,10 +1143,14 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
- 		// and the text size, which the Mac's header measures against the
- 		// traffic lights
- 		boot := map[string]any{"lang": s.Lang, "theme": s.Theme, "textSize": s.TextSize, "web": isWeb(w)}
-+		if !isWeb(w) {
-+			boot["workbuddyImport"] = true
-+		}
- 		// and the version that served the page: a browser's page reloads
+@@ -1147,6 +1147,10 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
  		// once another answers in its place (visamzh on X), as after its
  		// own restart to update (backAsNew)
  		boot["version"] = Version
 +		boot["workbuddyReleaseChannel"] = update.WorkBuddyReleaseChannel()
++		if !isWeb(w) {
++			boot["workbuddyImport"] = true
++		}
  		// and the clock the system shows, 12 or 24 hours, which no webview
  		// tells the page (iXerol on X); a browser tab keeps its own
  		if !isWeb(w) {
