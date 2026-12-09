@@ -25,19 +25,19 @@ index 01fe8f728cfa1837b262dd9fafcf0731198e2d5f..dc833d468840aec0fab5248b89988767
  
  - A **provider** in `providers.json`: an endpoint with one or more API keys. Google Vertex AI's is signed with the user's Google credentials, or with one API key (express mode).
 diff --git a/internal/cli/main.go b/internal/cli/main.go
-index b12514fef79ae4e29cf11e84203eb8beb73eaa7d..c766d6a58ad149c41942b6ea306469bbf75f698f 100644
+index b12514fef79ae4e29cf11e84203eb8beb73eaa7d..17b932fe2c3aaac3773f0d74176ceaa2c0489e6e 100644
 --- a/internal/cli/main.go
 +++ b/internal/cli/main.go
-@@ -521,6 +521,9 @@ func run(args []string) error {
+@@ -520,6 +520,9 @@ func run(args []string) error {
+ 		return nil, false
  	}
  	if len(args) == 0 {
++		if hasGUI && update.WorkBuddyReleaseChannel() {
++			return runWindow("providers")
++		}
  		if hasGUI {
-+			if update.WorkBuddyReleaseChannel() {
-+				return runWindow("providers")
-+			}
  			return runGUI(true, "")
  		}
- 		gateway.Serves = "tui"
 diff --git a/internal/cli/settings_parity_test.go b/internal/cli/settings_parity_test.go
 index 67a9a687cc29d6bea8994ede5489d7e06d8cc6c5..1bb0082c1cccab9ebeedbf3e5447ffb9ad39b21e 100644
 --- a/internal/cli/settings_parity_test.go
