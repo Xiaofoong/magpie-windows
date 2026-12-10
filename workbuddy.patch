@@ -38,20 +38,20 @@ index b12514fef79ae4e29cf11e84203eb8beb73eaa7d..17b932fe2c3aaac3773f0d74176ceaa2
  		if hasGUI {
  			return runGUI(true, "")
  		}
-diff --git a/internal/cli/settings_parity_test.go b/internal/cli/settings_parity_test.go
-index 67a9a687cc29d6bea8994ede5489d7e06d8cc6c5..1bb0082c1cccab9ebeedbf3e5447ffb9ad39b21e 100644
---- a/internal/cli/settings_parity_test.go
-+++ b/internal/cli/settings_parity_test.go
-@@ -238,6 +238,9 @@ var cliForRoute = map[string]string{
- }
- 
- var notYet = map[string]string{
-+	"GET /api/workbuddy/export":                  W,  // desktop export list
-+	"POST /api/workbuddy/export":                 W,  // desktop folder picker
-+	"POST /api/workbuddy/import":                 W,  // desktop file selection and preview
- 	"POST /api/agent-fast":                       A,  // agent_models.go
- 	"POST /api/agent-models/{id}":                A,  // agent_models.go
- 	"GET /api/agents/cli":                        A,  // api.go
+diff --git a/internal/cli/workbuddy_parity_test.go b/internal/cli/workbuddy_parity_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..234d5c70dc3e0c36c601075f21cee64740d0e44d
+--- /dev/null
++++ b/internal/cli/workbuddy_parity_test.go
+@@ -0,0 +1,8 @@
++package cli
++
++func init() {
++	// These routes require desktop file selection or preview.
++	notYet["GET /api/workbuddy/export"] = W
++	notYet["POST /api/workbuddy/export"] = W
++	notYet["POST /api/workbuddy/import"] = W
++}
 diff --git a/internal/gui/api.go b/internal/gui/api.go
 index 627e0a83ed4a18c05e2373df2518ed1e18dba93f..951bfc2647d79b748c1286013ce03acdd3ba2364 100644
 --- a/internal/gui/api.go
